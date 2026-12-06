@@ -103,4 +103,18 @@ class ReadProgressService extends GetxController with JHLifeCircleBeanErrorCatch
     await updateReadProgress(gid.toString(), clamped);
     return true;
   }
+
+  /// Refreshes the in-memory progress cache after a cloud sync import.
+  void applySyncedProgress(Map<String, int> updates) {
+    final List<String> changedIds = <String>[];
+    updates.forEach((String key, int index) {
+      if (_progressCache[key] != index) {
+        _progressCache[key] = index;
+        changedIds.add('$readProgressUpdateId::$key');
+      }
+    });
+    if (changedIds.isNotEmpty) {
+      updateSafely(changedIds);
+    }
+  }
 }

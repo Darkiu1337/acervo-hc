@@ -41,31 +41,47 @@ LocalConfigService localConfigService = LocalConfigService();
 class LocalConfigService with JHLifeCircleBeanErrorCatch implements JHLifeCircleBean {
   static const String defaultSubConfigKey = '';
 
+  /// Optional listener invoked after any write/batchWrite/delete on `local_config`.
+  void Function(ConfigEnum configKey, String subConfigKey)? onConfigMutated;
+
   @override
   Future<void> doInitBean() async {}
 
   @override
   Future<void> doAfterBeanReady() async {}
 
-  Future<int> write({required ConfigEnum configKey, String subConfigKey = defaultSubConfigKey, required String value}) {
-    return appDb.managers.localConfig.create(
+  Future<int> write({required ConfigEnum configKey, String subConfigKey = defaultSubConfigKey, required String value}) async {
+    final int result = await appDb.managers.localConfig.create(
       (l) => l(configKey: configKey.key, subConfigKey: subConfigKey, value: value, utime: DateTime.now().toString()),
       mode: InsertMode.insertOrReplace,
     );
+    onConfigMutated?.call(configKey, subConfigKey);
+    return result;
   }
 
   Future<void> batchWrite(List<LocalConfigCompanion> localConfigs) async {
-    return appDb.managers.localConfig.bulkCreate(
+    await appDb.managers.localConfig.bulkCreate(
       (l) => localConfigs
           .map((i) => l(
                 configKey: i.configKey.value,
                 subConfigKey: i.subConfigKey.value,
                 value: i.value.value,
-                utime: DateTime.now().toString(),
+                utime: i.utime.present ? i.utime.value : DateTime.now().toString(),
               ))
           .toList(),
       mode: InsertMode.insertOrReplace,
     );
+    if (onConfigMutated != null) {
+      final Set<String> notifiedKeys = <String>{};
+      for (final LocalConfigCompanion item in localConfigs) {
+        final String key = item.configKey.value;
+        if (notifiedKeys.add(key)) {
+          try {
+            onConfigMutated!.call(ConfigEnum.from(key), item.subConfigKey.value);
+          } catch (_) {}
+        }
+      }
+    }
   }
 
   Future<String?> read({required ConfigEnum configKey, String subConfigKey = defaultSubConfigKey}) {
@@ -73,6 +89,20 @@ class LocalConfigService with JHLifeCircleBeanErrorCatch implements JHLifeCircle
         .filter((config) => config.configKey.equals(configKey.key) & config.subConfigKey.equals(subConfigKey))
         .getSingleOrNull()
         .then((value) => value?.value);
+  }
+
+  Future<LocalConfig?> readWithMeta({required ConfigEnum configKey, String subConfigKey = defaultSubConfigKey}) {
+    return appDb.managers.localConfig
+        .filter((config) => config.configKey.equals(configKey.key) & config.subConfigKey.equals(subConfigKey))
+        .getSingleOrNull()
+        .then((value) => value == null
+            ? null
+            : LocalConfig(
+                configKey: ConfigEnum.from(value.configKey),
+                subConfigKey: value.subConfigKey,
+                value: value.value,
+                utime: value.utime,
+              ));
   }
 
   Future<List<LocalConfig>> readWithAllSubKeys({required ConfigEnum configKey}) {
@@ -88,10 +118,14 @@ class LocalConfigService with JHLifeCircleBeanErrorCatch implements JHLifeCircle
     });
   }
 
-  Future<bool> delete({required ConfigEnum configKey, String subConfigKey = defaultSubConfigKey}) {
-    return appDb.managers.localConfig
+  Future<bool> delete({required ConfigEnum configKey, String subConfigKey = defaultSubConfigKey}) async {
+    final bool deleted = await appDb.managers.localConfig
         .filter((config) => config.configKey.equals(configKey.key) & config.subConfigKey.equals(subConfigKey))
         .delete()
         .then((value) => value > 0);
+    if (deleted) {
+      onConfigMutated?.call(configKey, subConfigKey);
+    }
+    return deleted;
   }
 }

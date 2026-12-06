@@ -57,7 +57,13 @@ jobs:
           flutter pub get
 
       - name: Build Linux release
-        run: flutter build linux --release -t lib/src/main.dart
+        env:
+          GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+          GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+        run: |
+          flutter build linux --release -t lib/src/main.dart \
+            --dart-define="GOOGLE_OAUTH_CLIENT_ID=${GOOGLE_OAUTH_CLIENT_ID}" \
+            --dart-define="GOOGLE_OAUTH_CLIENT_SECRET=${GOOGLE_OAUTH_CLIENT_SECRET}"
 
       - name: Assemble AppDir
         run: |

@@ -246,6 +246,9 @@ class AlreadyReadService {
     return true;
   }
 
+  /// Optional sync listener notified when already-read entries are mutated by the user.
+  void Function({int? addedGid, int? removedGid, List<int>? clearedGids})? onChanged;
+
   Future<void> add(GalleryHistoryModel gallery) async {
     ensureRestored();
 
@@ -263,6 +266,7 @@ class AlreadyReadService {
     revision.value++;
 
     await _persist();
+    onChanged?.call(addedGid: gallery.galleryUrl.gid);
 
     if (gallery.coverHash == null && gallery.coverUrl.trim().isNotEmpty) {
       unawaited(_computeAndStoreEntryHash(gallery.galleryUrl.gid));
@@ -286,16 +290,38 @@ class AlreadyReadService {
     revision.value++;
 
     await _persist();
+    onChanged?.call(removedGid: targetGid);
   }
 
   Future<void> clear() async {
     ensureRestored();
+    final List<int> previousGids = gids.toList();
     gids.clear();
     _crossMatchedToSource.clear();
     _visuallyCheckedEpoch.clear();
     _visualQueue.clear();
     _visualQueuedGids.clear();
     galleries.value = <GalleryHistoryModel>[];
+    _rebuildIndexes();
+    revision.value++;
+    await _persist();
+    if (previousGids.isNotEmpty) {
+      onChanged?.call(clearedGids: previousGids);
+    }
+  }
+
+  /// Replaces the entire already-read list (used when applying a cloud sync snapshot).
+  Future<void> replaceAll(List<GalleryHistoryModel> next) async {
+    ensureRestored();
+    gids
+      ..clear()
+      ..addAll(next.map((GalleryHistoryModel e) => e.galleryUrl.gid));
+    _crossMatchedToSource.clear();
+    _visuallyCheckedEpoch.clear();
+    _visualQueue.clear();
+    _visualQueuedGids.clear();
+    _hashEpoch++;
+    galleries.value = List<GalleryHistoryModel>.of(next);
     _rebuildIndexes();
     revision.value++;
     await _persist();

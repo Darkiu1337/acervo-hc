@@ -75,6 +75,9 @@ class XlecxCatalogService {
     }
   }
 
+  /// Optional sync listener notified when recent searches change.
+  void Function()? onRecentSearchesChanged;
+
   Future<void> addRecentSearch(String keyword) async {
     final String normalized = keyword.trim();
     if (normalized.isEmpty) {
@@ -88,9 +91,13 @@ class XlecxCatalogService {
     }
 
     await storageService.write(_recentSearchesKey, jsonEncode(recent));
+    onRecentSearchesChanged?.call();
   }
 
-  Future<void> clearRecentSearches() => storageService.write(_recentSearchesKey, jsonEncode(<String>[]));
+  Future<void> clearRecentSearches() async {
+    await storageService.write(_recentSearchesKey, jsonEncode(<String>[]));
+    onRecentSearchesChanged?.call();
+  }
 
   Future<void> removeRecentSearch(String keyword) async {
     final String normalized = keyword.trim();
@@ -100,6 +107,13 @@ class XlecxCatalogService {
 
     final List<String> recent = readRecentSearches()..removeWhere((String e) => e.toLowerCase() == normalized.toLowerCase());
     await storageService.write(_recentSearchesKey, jsonEncode(recent));
+    onRecentSearchesChanged?.call();
+  }
+
+  /// Replaces stored recent searches without firing user-change listeners.
+  Future<void> replaceRecentSearches(List<String> searches) {
+    final List<String> capped = searches.length > _maxRecentSearches ? searches.sublist(0, _maxRecentSearches) : searches;
+    return storageService.write(_recentSearchesKey, jsonEncode(capped));
   }
 
   void _restore() {

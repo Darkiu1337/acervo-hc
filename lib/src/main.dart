@@ -19,6 +19,7 @@ import 'package:acervo_hc/src/service/cloud_service.dart';
 import 'package:acervo_hc/src/service/external_viewer_service.dart';
 import 'package:acervo_hc/src/service/frame_rate_service.dart';
 import 'package:acervo_hc/src/service/gallery_download/gallery_download_service.dart';
+import 'package:acervo_hc/src/service/google_sync_service.dart';
 import 'package:acervo_hc/src/service/history_service.dart';
 import 'package:acervo_hc/src/service/isolate_service.dart';
 import 'package:acervo_hc/src/service/jh_service.dart';
@@ -43,6 +44,7 @@ import 'package:acervo_hc/src/setting/archive_bot_setting.dart';
 import 'package:acervo_hc/src/setting/download_setting.dart';
 import 'package:acervo_hc/src/setting/eh_setting.dart';
 import 'package:acervo_hc/src/setting/favorite_setting.dart';
+import 'package:acervo_hc/src/setting/google_sync_setting.dart';
 import 'package:acervo_hc/src/setting/keyboard_shortcut_setting.dart';
 import 'package:acervo_hc/src/setting/mouse_setting.dart';
 import 'package:acervo_hc/src/setting/my_tags_setting.dart';
@@ -90,6 +92,7 @@ List<JHLifeCircleBean> lifeCircleBeans = [
   archiveBotSetting,
   ehSetting,
   favoriteSetting,
+  googleSyncSetting,
   mouseSetting,
   myTagsSetting,
   networkSetting,
@@ -103,6 +106,7 @@ List<JHLifeCircleBean> lifeCircleBeans = [
   keyboardShortcutSetting,
   builtInBlockedUserService,
   externalViewerService,
+  googleSyncService,
 ];
 
 void main(List<String> args) async {

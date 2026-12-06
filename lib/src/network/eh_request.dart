@@ -101,6 +101,10 @@ class EHRequest with JHLifeCircleBeanErrorCatch implements JHLifeCircleBean {
     _dio.interceptors.add(_cookieManager);
   }
 
+  Future<void> reloadCookiesFromStorage() async {
+    await _cookieManager.reloadCookies();
+  }
+
   void _initCacheManager() {
     _cacheManager = EHCacheManager(
       options: CacheOptions(

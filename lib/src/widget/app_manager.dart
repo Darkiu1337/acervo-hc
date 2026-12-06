@@ -50,6 +50,14 @@ class AppManager extends StatefulWidget {
     _didHaveMemoryPressureCallbacks.remove(callback);
   }
 
+  static void registerDidChangeAppLifecycleStateCallback(DidChangeAppLifecycleStateCallback callback) {
+    _didChangeAppLifecycleStateCallbacks.add(callback);
+  }
+
+  static void unRegisterDidChangeAppLifecycleStateCallback(DidChangeAppLifecycleStateCallback callback) {
+    _didChangeAppLifecycleStateCallbacks.remove(callback);
+  }
+
   static void registerAppLaunchCallback(AppLaunchCallback callback) {
     _appLaunchCallbacks.add(callback);
   }

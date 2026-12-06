@@ -67,11 +67,15 @@ class XlecxSessionService {
     return parts.isEmpty ? null : parts.join('; ');
   }
 
+  /// Optional sync listener notified when Xlecx session cookies are updated or cleared.
+  void Function()? onChanged;
+
   Future<void> save({
     required String phpsessid,
     required String dleUserId,
     required String dlePassword,
     String? username,
+    bool notify = true,
   }) async {
     _migrated = true;
     await storageService.write(_phpsessidKey, phpsessid.trim());
@@ -80,15 +84,21 @@ class XlecxSessionService {
     if (username != null) {
       await storageService.write(_usernameKey, username.trim());
     }
+    if (notify) {
+      onChanged?.call();
+    }
   }
 
-  Future<void> clear() async {
+  Future<void> clear({bool notify = true}) async {
     _migrated = true;
     await storageService.write(_phpsessidKey, '');
     await storageService.write(_userIdKey, '');
     await storageService.write(_passwordKey, '');
     await storageService.write(_usernameKey, '');
     await storageService.write(_legacyKey, '');
+    if (notify) {
+      onChanged?.call();
+    }
   }
 
   String? _read(String key) {

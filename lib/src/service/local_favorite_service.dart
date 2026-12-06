@@ -81,6 +81,9 @@ class LocalFavoriteService {
     return !alreadyFavorited;
   }
 
+  /// Optional sync listener notified when local favorites are mutated by the user.
+  void Function({int? addedGid, int? removedGid, List<int>? clearedGids})? onChanged;
+
   Future<void> add(Gallery gallery) async {
     ensureRestored();
 
@@ -94,6 +97,7 @@ class LocalFavoriteService {
     favorites.value = next;
 
     await _persist();
+    onChanged?.call(addedGid: gallery.gid);
   }
 
   Future<void> remove(int gid) async {
@@ -106,11 +110,23 @@ class LocalFavoriteService {
     favorites.value = next;
 
     await _persist();
+    onChanged?.call(removedGid: gid);
   }
 
   Future<void> clear() async {
     ensureRestored();
+    final List<int> previousGids = favorites.map((Gallery e) => e.gid).toList();
     favorites.value = <Gallery>[];
+    await _persist();
+    if (previousGids.isNotEmpty) {
+      onChanged?.call(clearedGids: previousGids);
+    }
+  }
+
+  /// Replaces the entire favorite list (used when applying a cloud sync snapshot).
+  Future<void> replaceAll(List<Gallery> next) async {
+    ensureRestored();
+    favorites.value = List<Gallery>.of(next);
     await _persist();
   }
 

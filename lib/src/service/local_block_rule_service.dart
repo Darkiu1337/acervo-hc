@@ -99,6 +99,9 @@ class LocalBlockRuleService with JHLifeCircleBeanErrorCatch implements JHLifeCir
         .toList();
   }
 
+  /// Optional sync listener notified when block rules are mutated by the user.
+  void Function({String? upsertedGroupId, String? deletedGroupId})? onChanged;
+
   Future<({bool success, String? msg})> upsertBlockRule(LocalBlockRule rule) async {
     log.info('Upsert block rule: $rule');
 
@@ -120,6 +123,7 @@ class LocalBlockRuleService with JHLifeCircleBeanErrorCatch implements JHLifeCir
       ),
     );
     _invalidateCache(rule.target);
+    onChanged?.call(upsertedGroupId: rule.groupId);
 
     return Future.value((success: true, msg: null));
   }
@@ -152,6 +156,7 @@ class LocalBlockRuleService with JHLifeCircleBeanErrorCatch implements JHLifeCir
       }
     });
     _invalidateCache();
+    onChanged?.call(upsertedGroupId: groupId);
 
     return Future.value((success: true, msg: null));
   }
@@ -165,8 +170,30 @@ class LocalBlockRuleService with JHLifeCircleBeanErrorCatch implements JHLifeCir
       return Future.value((success: false, msg: 'Update database failed'));
     }
     _invalidateCache();
+    onChanged?.call(deletedGroupId: groupId);
 
     return Future.value((success: true, msg: null));
+  }
+
+  /// Replaces all local block rule groups atomically (used when applying a cloud sync snapshot).
+  Future<void> replaceAllGroups(Map<String, List<LocalBlockRule>> groups) async {
+    await appDb.transaction(() async {
+      await appDb.delete(appDb.blockRule).go();
+      for (final MapEntry<String, List<LocalBlockRule>> entry in groups.entries) {
+        for (final LocalBlockRule rule in entry.value) {
+          await BlockRuleDao.insertBlockRule(
+            BlockRuleCompanion.insert(
+              groupId: entry.key,
+              target: rule.target.code,
+              attribute: rule.attribute.code,
+              pattern: rule.pattern.code,
+              expression: rule.expression,
+            ),
+          );
+        }
+      }
+    });
+    _invalidateCache();
   }
 
   Future<bool> existsGroup(String groupId) {
