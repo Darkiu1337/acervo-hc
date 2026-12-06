@@ -23,6 +23,7 @@ class SearchHistoryService with JHLifeCircleBeanWithConfigStorage implements JHL
   @override
   Future<void> applyBeanConfig(String configString) async {
     List searchHistories = jsonDecode(configString);
+    histories.clear();
 
     for (String searchHistory in searchHistories) {
       histories.add(

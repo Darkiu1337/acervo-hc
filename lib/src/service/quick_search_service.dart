@@ -43,6 +43,9 @@ class QuickSearchService extends GetxController with JHLifeCircleBeanWithConfigS
   @override
   void doAfterBeanReady() {}
 
+  /// Optional sync listener notified when quick searches are added or removed.
+  void Function({String? addedName, String? removedName})? onChanged;
+
   Future<void> addQuickSearch(String name, SearchConfig searchConfig) async {
     if (quickSearchConfigs.containsKey(name)) {
       toast('sameNameExists'.tr, isShort: false);
@@ -62,6 +65,7 @@ class QuickSearchService extends GetxController with JHLifeCircleBeanWithConfigS
     quickSearchConfigs[name] = searchConfig;
     await saveBeanConfig();
     updateSafely();
+    onChanged?.call(addedName: name);
     
     toast('saveSuccess'.tr);
   }
@@ -72,6 +76,7 @@ class QuickSearchService extends GetxController with JHLifeCircleBeanWithConfigS
     quickSearchConfigs.remove(name);
     await saveBeanConfig();
     update();
+    onChanged?.call(removedName: name);
   }
 
   Future<void> reOrderQuickSearch(int oldIndex, int newIndex) async {

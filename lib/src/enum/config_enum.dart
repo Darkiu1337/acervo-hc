@@ -31,6 +31,7 @@ enum ConfigEnum {
   windowHeight('windowHeight'),
   leftColumnWidthRatio('leftColumnWidthRatio'),
   frameRateMode('frameRateMode'),
+  googleSyncSetting('googleSyncSetting'),
 
   /// config
   ehCookie('eh_cookies'),

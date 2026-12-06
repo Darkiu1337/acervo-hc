@@ -53,7 +53,14 @@ jobs:
         run: flutter test
 
       - name: Build Windows
-        run: flutter build windows -t lib/src/main.dart --release
+        shell: pwsh
+        env:
+          GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+          GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+        run: |
+          flutter build windows -t lib/src/main.dart --release `
+            --dart-define="GOOGLE_OAUTH_CLIENT_ID=$env:GOOGLE_OAUTH_CLIENT_ID" `
+            --dart-define="GOOGLE_OAUTH_CLIENT_SECRET=$env:GOOGLE_OAUTH_CLIENT_SECRET"
 
       - name: Package
         shell: pwsh

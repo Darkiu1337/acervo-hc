@@ -159,6 +159,9 @@ class WatchedProgressService {
     await _persist();
   }
 
+  /// Optional sync listener notified when watched bookmarks are added/removed.
+  void Function({int? addedGid, int? removedGid, List<int>? clearedGids})? onBookmarkChanged;
+
   Future<bool> toggleBookmark(Gallery gallery) async {
     await ensureLoaded();
     final int idx = _bookmarks.indexWhere((b) => b.gid == gallery.gid);
@@ -180,6 +183,7 @@ class WatchedProgressService {
     }
     revision.value++;
     await _persist();
+    onBookmarkChanged?.call(addedGid: added ? gallery.gid : null, removedGid: added ? null : gallery.gid);
     return added;
   }
 
@@ -188,13 +192,36 @@ class WatchedProgressService {
     _bookmarks.removeWhere((b) => b.gid == gid);
     revision.value++;
     await _persist();
+    onBookmarkChanged?.call(removedGid: gid);
   }
 
   Future<void> clearAll() async {
     await ensureLoaded();
+    final List<int> previousGids = _bookmarks.map((WatchedBookmark b) => b.gid).toList();
     _seenGids.clear();
     _bookmarks.clear();
     _lastAnchor = null;
+    revision.value++;
+    await _persist();
+    if (previousGids.isNotEmpty) {
+      onBookmarkChanged?.call(clearedGids: previousGids);
+    }
+  }
+
+  /// Replaces in-memory and persisted watched state (used when applying a cloud sync snapshot).
+  Future<void> replaceState({
+    required Iterable<int> seenGids,
+    required List<WatchedBookmark> bookmarks,
+    required WatchedBookmark? lastAnchor,
+  }) async {
+    await ensureLoaded();
+    _seenGids
+      ..clear()
+      ..addAll(seenGids);
+    _bookmarks
+      ..clear()
+      ..addAll(bookmarks);
+    _lastAnchor = lastAnchor;
     revision.value++;
     await _persist();
   }

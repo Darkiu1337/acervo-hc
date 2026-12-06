@@ -16,12 +16,15 @@ class EHCookieManager extends Interceptor {
   EHCookieManager(this.localConfigService);
 
   Future<void> initCookies() async {
+    cookies = [Cookie('nw', '1'), Cookie('datatags', '1')];
     String? string = await localConfigService.read(configKey: ConfigEnum.ehCookie);
     if (string != null) {
       List list = jsonDecode(string);
       cookies.addAll(list.cast<String>().map(Cookie.fromSetCookieValue).toList());
     }
   }
+
+  Future<void> reloadCookies() => initCookies();
 
   Future<void> replaceCookies(List<Cookie> cookies) async {
     this.cookies.removeWhere((cookie) => cookies.any((c) => c.name == cookie.name));

@@ -42,6 +42,9 @@ class HistoryService with JHLifeCircleBeanErrorCatch implements JHLifeCircleBean
     return appDb.managers.galleryHistoryV2.orderBy((o) => o.lastReadTime.desc() & o.gid.desc()).limit(10000).get();
   }
 
+  /// Optional sync listener notified when history records are added or deleted by the user.
+  void Function({int? recordedGid, int? deletedGid, List<int>? clearedGids})? onChanged;
+
   Future<void> record(GalleryHistoryModel gallery) async {
     log.trace('Record history: ${gallery.galleryUrl.gid}');
 
@@ -53,6 +56,7 @@ class HistoryService with JHLifeCircleBeanErrorCatch implements JHLifeCircleBean
           lastReadTime: DateTime.now().toString(),
         ),
       );
+      onChanged?.call(recordedGid: gallery.galleryUrl.gid);
     } on Exception catch (e) {
       log.error('Record history failed!', e);
     }
@@ -74,11 +78,22 @@ class HistoryService with JHLifeCircleBeanErrorCatch implements JHLifeCircleBean
   Future<bool> delete(int gid) async {
     log.info('Delete history: $gid');
 
-    return await GalleryHistoryDao.deleteHistory(gid) > 0;
+    final bool deleted = await GalleryHistoryDao.deleteHistory(gid) > 0;
+    if (deleted) {
+      onChanged?.call(deletedGid: gid);
+    }
+    return deleted;
   }
 
   Future<bool> deleteAll() async {
     log.info('Delete all historys');
-    return await GalleryHistoryDao.deleteAllHistory() > 0;
+    final List<int> existingGids = onChanged != null
+        ? (await getLatest10000RawHistory()).map((GalleryHistoryV2Data e) => e.gid).toList()
+        : const <int>[];
+    final bool deleted = await GalleryHistoryDao.deleteAllHistory() > 0;
+    if (deleted && existingGids.isNotEmpty) {
+      onChanged?.call(clearedGids: existingGids);
+    }
+    return deleted;
   }
 }
