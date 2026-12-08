@@ -76,7 +76,14 @@ abstract class BaseLayout extends StatelessWidget {
   }
 
   /// online mode: parsing and loading automatically while scrolling
+  ///
+  /// Each page gets its own layer so a spinner or a repaint inside a preloaded
+  /// neighbour never dirties the page that is actually on screen.
   Widget buildItemInOnlineMode(BuildContext context, int index) {
+    return RepaintBoundary(child: _buildOnlinePageItem(context, index));
+  }
+
+  Widget _buildOnlinePageItem(BuildContext context, int index) {
     return GetBuilder<ReadPageLogic>(
       id: '${readPageLogic.onlineImageId}::$index',
       builder: (_) {
@@ -244,7 +251,13 @@ abstract class BaseLayout extends StatelessWidget {
   }
 
   /// local mode: wait for download service to parse and download
+  ///
+  /// Same per-page layer as [buildItemInOnlineMode].
   Widget buildItemInLocalMode(BuildContext context, int index) {
+    return RepaintBoundary(child: _buildLocalPageItem(context, index));
+  }
+
+  Widget _buildLocalPageItem(BuildContext context, int index) {
     return GetBuilder<GalleryDownloadService>(
       id: '${galleryDownloadService.downloadImageId}::${readPageState.readPageInfo.gid}::$index',
       builder: (_) {

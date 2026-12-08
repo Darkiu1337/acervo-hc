@@ -166,7 +166,10 @@ class _ReadPageState extends State<ReadPage> with ScrollStatusListener, WindowLi
                     EHReadPageStack(
                       children: [
                         buildGestureRegion(),
-                        buildLayout(),
+                        // The page content lives in its own layer: zoom, pan
+                        // and page changes no longer repaint the HUD, and the
+                        // clock/menu animations no longer repaint the page.
+                        RepaintBoundary(child: buildLayout()),
                         GetBuilder<ReadPageLogic>(
                           id: logic.guideOverlayId,
                           builder: (_) => state.showTapZoneGuide
@@ -175,6 +178,11 @@ class _ReadPageState extends State<ReadPage> with ScrollStatusListener, WindowLi
                         ),
                       ],
                     ),
+                    // NOTE: buildRightBottomInfo / buildTopMenu /
+                    // buildBottomMenu / ExternalViewerProgressOverlay return a
+                    // Positioned or AnimatedPositioned, which must stay a
+                    // direct child of this Stack. Their own content is isolated
+                    // by the layout boundary above, so they are left as is.
                     buildRightBottomInfo(context),
                     const ExternalViewerProgressOverlay(),
                     buildTopMenu(context),
