@@ -4,6 +4,56 @@ class NeuralGpu {
   final String name;
 
   const NeuralGpu(this.index, this.name);
+
+  /// Whether this device is probably an integrated GPU or a software
+  /// rasterizer.
+  ///
+  /// ncnn only prints the device name, so this is a heuristic over the names
+  /// Vulkan reports. It is used to pick a sane default; the user can always
+  /// choose another device in the upscale settings.
+  bool get isLikelyIntegrated => _looksIntegrated(name);
+}
+
+const List<String> _integratedHints = <String>[
+  'llvmpipe',
+  'swiftshader',
+  'software',
+  'intel hd',
+  'intel iris',
+  'iris xe',
+  'uhd graphics',
+  'hd graphics',
+  'radeon graphics',
+  'radeon(tm) graphics',
+  'vega',
+  'renoir',
+  'cezanne',
+  'picasso',
+  'apu',
+  'integrated',
+];
+
+bool _looksIntegrated(String name) {
+  final String lower = name.toLowerCase();
+  return _integratedHints.any(lower.contains);
+}
+
+/// Index of the device to use when the saved one is not available.
+///
+/// Prefers the first device that does not look integrated, because on Linux
+/// Vulkan often enumerates the iGPU first while on Windows the discrete card
+/// usually comes first — the plain `-g 0` default would silently run the
+/// upscaler on the weak device.
+int preferredNeuralGpuIndex(List<NeuralGpu> gpus) {
+  if (gpus.isEmpty) {
+    return 0;
+  }
+  for (final NeuralGpu gpu in gpus) {
+    if (!gpu.isLikelyIntegrated) {
+      return gpu.index;
+    }
+  }
+  return gpus.first.index;
 }
 
 final RegExp _gpuLine = RegExp(r'^\s*\[(\d+)\s+([^\]]+?)\]', multiLine: true);

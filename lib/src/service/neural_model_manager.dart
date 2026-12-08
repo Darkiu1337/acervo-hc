@@ -9,6 +9,7 @@ import 'package:acervo_hc/src/model/neural_upscale_config.dart';
 import 'package:acervo_hc/src/network/eh_request.dart';
 import 'package:acervo_hc/src/service/log.dart';
 import 'package:acervo_hc/src/service/path_service.dart';
+import 'package:acervo_hc/src/setting/read_setting.dart';
 import 'package:acervo_hc/src/utils/archive_util.dart';
 
 /// State of a managed neural upscaler install.
@@ -690,6 +691,19 @@ class NeuralModelManager {
       log.info(
         'Neural GPUs: ${list.map((NeuralGpu gpu) => '${gpu.index}=${gpu.name}').join(', ')}',
       );
+
+      /// Vulkan device order is driver dependent: Linux usually lists the
+      /// iGPU first, so a stale/never-chosen `0` would run the upscaler on the
+      /// weak device. Only a device that is no longer present is replaced; an
+      /// explicit user choice is always kept.
+      if (list.isNotEmpty &&
+          !list.any(
+            (NeuralGpu gpu) => gpu.index == readSetting.neuralUpscaleGpuId.value,
+          )) {
+        final int preferred = preferredNeuralGpuIndex(list);
+        log.info('Neural upscaler: defaulting to GPU $preferred');
+        await readSetting.saveNeuralUpscaleGpuId(preferred);
+      }
     } catch (e, s) {
       log.warning('Neural GPU enumeration failed: $e\n$s');
     } finally {

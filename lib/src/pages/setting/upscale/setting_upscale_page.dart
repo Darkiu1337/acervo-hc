@@ -255,7 +255,7 @@ class SettingUpscalePage extends StatelessWidget {
             gpus.any((NeuralGpu gpu) => gpu.index == current);
         final int selected = currentExists
             ? current
-            : (gpus.isNotEmpty ? gpus.first.index : current);
+            : (gpus.isNotEmpty ? preferredNeuralGpuIndex(gpus) : current);
         final NeuralGpu? selectedGpu = gpus.isEmpty
             ? null
             : gpus.firstWhere(
@@ -270,9 +270,10 @@ class SettingUpscalePage extends StatelessWidget {
                 : 'neuralUpscaleGpuHint'.tr);
 
         if (!currentExists && gpus.isNotEmpty) {
+          final int preferred = preferredNeuralGpuIndex(gpus);
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (readSetting.neuralUpscaleGpuId.value != gpus.first.index) {
-              readSetting.saveNeuralUpscaleGpuId(gpus.first.index);
+            if (readSetting.neuralUpscaleGpuId.value != preferred) {
+              readSetting.saveNeuralUpscaleGpuId(preferred);
             }
           });
         }
