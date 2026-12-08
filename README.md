@@ -25,7 +25,7 @@ Nascido como fork do **JHenTai**, o Acervo H&C preserva todo o ecossistema origi
 | Módulo | Destaques |
 | :--- | :--- |
 | **📖 Leitor aprimorado** | **Divisão de páginas largas** (*Split Wide Pages*), zoom contínuo preservado entre páginas, preservação exata da página ao trocar de layout, retorno ao topo, atalhos de teclado, `photo_view` ajustado (`Ctrl` + scroll ancorado no cursor), preview de arquivos `.zip`/`.cbz` e envio para visualizador externo |
-| **🪄 Upscale sob demanda** | Nitidez **2× por shader** (bicúbico + AMD FidelityFX CAS) e **6 modelos neurais locais via Vulkan** — **Real-CUGAN SE** *(padrão)*, **Real-CUGAN Pro**, **ModernSpanimation V2 (SPAN 2×)**, **AnimeJaNai V3 Sharp (2×)**, **HFA2k Multi-JPG (2×)** e **Real-ESRGAN AnimeVideo v3** — com pré-carregamento assíncrono e toggle rápido por galeria |
+| **🪄 Upscale sob demanda** | **6 modelos neurais locais via Vulkan** — **Real-CUGAN SE** *(padrão)*, **Real-CUGAN Pro**, **ModernSpanimation V2 (SPAN 2×)**, **AnimeJaNai V3 Sharp (2×)**, **HFA2k Multi-JPG (2×)** e **Real-ESRGAN AnimeVideo v3** — com pré-carregamento assíncrono e toggle rápido por galeria |
 | **🌐 Fontes Xlecx e nhentai** | Abas dedicadas para **`xlecx.one`** (5 listagens, 13 categorias, 1.000+ tags, filtros e login) e **`nhentai`** via API v2 direta (ordenação por *Recentes / Popular Hoje / Semana / Geral*, chips de idioma, salto direto por `#código`, busca no E-Hentai e downloads), ambas abrindo no leitor unificado |
 | **✅ Já lidos unificados (3 vias)** | Esconde galerias concluídas em **E-Hentai/ExHentai, Xlecx e nhentai** com deduplicação cross-provider multi-sinal (título principal + alternativo bilíngue, artista/grupo, número de páginas, trava contra sequências e hash perceptual 128-bit da capa) |
 | **🔎 Filtros & Acompanhados** | Filtro local em **Popular** e **Ranklist** (categorias, idioma e inclusão/exclusão por `-termo`), seleção múltipla de tags nos detalhes, herança de progresso em versões atualizadas e rastreamento de progresso/marcadores na aba **Acompanhados** |
@@ -116,7 +116,7 @@ acervo-hc.exe --gallery="https://nhentai.net/g/699178/"
 | `lib/src/pages/nhentai/` · `lib/src/network/nhentai_request.dart` | Aba dedicada do nhentai (API v2), ordenação popular, código direto e detalhes |
 | `lib/src/service/already_read_service.dart` | Lista de já lidos e deduplicação cross-provider 3-vias |
 | `lib/src/utils/gallery_identity_matcher.dart` · `cover_hash_util.dart` | Matching multi-sinal e hash perceptual 128-bit de capas |
-| `lib/src/service/upscale_service.dart` · `neural_upscale_service.dart` | Upscale 2× por shader e 6 modelos neurais sob demanda via Vulkan |
+| `lib/src/service/neural_upscale_service.dart` | 6 modelos neurais de upscale sob demanda via Vulkan |
 | `packages/photo_view/` | Fork local do `photo_view` ajustado para o leitor |
 | `.github/workflows/` | Builds automáticos (Windows, Linux AppImage e Release) |
 

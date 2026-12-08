@@ -2,7 +2,7 @@ name: acervo_hc
 description: Acervo H&C — leitor de mangá para E-Hentai/EXHentai com fonte Xlecx, leitor aprimorado e tradução pt-BR
 
 publish_to: 'none'
-version: 1.6.1+12
+version: 1.6.1+13
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -176,6 +176,3 @@ flutter:
   uses-material-design: true
   assets:
     - assets/scripts/scan_image_viewers.ps1
-  shaders:
-    - assets/shaders/upscale/bicubic_x2.frag
-    - assets/shaders/upscale/cas.frag

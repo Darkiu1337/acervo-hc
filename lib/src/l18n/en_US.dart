@@ -589,8 +589,6 @@ class en_US {
       'enablePageTurnAnime': 'Enable Turn Page Animation',
       'enableDoubleTapToScaleUp': 'Enable Double Tap to Scale up',
       'enableTapDragToScaleUp': 'Enable Tap Drag to Scale up',
-      'enableUpscale': 'Sharpness (2×)',
-      'enableUpscaleHint': 'Fast 2× upscale (bicubic + sharpening). On its own it is the final result; with neural enhancement on, it shows immediately and is replaced when the neural version is ready.',
       'enableNeuralUpscale': 'Neural enhancement (beta)',
       'enableNeuralUpscaleHint': 'Runs Real-CUGAN 2x on the visible page in the background. The current image stays immediate; the neural version replaces it when ready. Takes about 1-4 s per page the first time.',
       'neuralUpscaleModel': 'Neural model',

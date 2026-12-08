@@ -589,8 +589,6 @@ class pt_BR {
       'enablePageTurnAnime': 'Ativar animação de virada de página',
       'enableDoubleTapToScaleUp': 'Ativar toque duplo para ampliar',
       'enableTapDragToScaleUp': 'Ativar arrastar com toque para ampliar',
-      'enableUpscale': 'Nitidez (2×)',
-      'enableUpscaleHint': 'Upscale 2× rápido (bicúbico + nitidez). Sozinho, ele é o resultado final; com a melhoria neural ligada, ele aparece na hora e é substituído quando a versão neural fica pronta.',
       'enableNeuralUpscale': 'Melhoria neural (beta)',
       'enableNeuralUpscaleHint': 'Processa a página visível com Real-CUGAN 2x em segundo plano. A imagem atual continua na hora; a versão neural entra quando fica pronta. Custa cerca de 1 a 4 s por página na primeira vez.',
       'neuralUpscaleModel': 'Modelo neural',

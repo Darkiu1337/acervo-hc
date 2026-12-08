@@ -20,7 +20,6 @@ import '../service/gallery_download/download_path_resolver.dart';
 import '../service/gallery_download/gallery_download_service.dart';
 import '../service/xlecx_session_service.dart';
 import 'neural_upscaled_image.dart';
-import 'upscaled_image.dart';
 
 typedef LoadingProgressWidgetBuilder = Widget Function(double);
 typedef FailedWidgetBuilder = Widget Function(ExtendedImageState state);
@@ -58,12 +57,8 @@ class EHImage extends StatefulWidget {
   /// alive by the scroll cache extent.
   final bool animateOnlyWhenVisible;
 
-  /// Whether the decoded image should be upscaled 2x (bicubic + CAS) before
-  /// being displayed, so zoomed pages stay crisp.
-  final bool enableUpscale;
-
-  /// Whether the image should be handed to the neural upscaler. The shader
-  /// above stays as the immediate fallback until the neural texture is ready.
+  /// Whether the image should be handed to the neural upscaler. While the
+  /// neural result is pending the decoded page is shown unchanged.
   final bool enableNeuralUpscale;
 
   /// Page index inside the gallery, used to schedule the neural queue.
@@ -86,7 +81,6 @@ class EHImage extends StatefulWidget {
     this.maxBytes,
     this.disableAnimation = false,
     this.animateOnlyWhenVisible = false,
-    this.enableUpscale = false,
     this.enableNeuralUpscale = false,
     this.neuralIndex = 0,
     this.loadingProgressWidgetBuilder,
@@ -114,7 +108,6 @@ class EHImage extends StatefulWidget {
     this.maxBytes,
     this.disableAnimation = false,
     this.animateOnlyWhenVisible = false,
-    this.enableUpscale = false,
     this.enableNeuralUpscale = false,
     this.neuralIndex = 0,
     this.loadingProgressWidgetBuilder,
@@ -343,7 +336,6 @@ class _EHImageState extends State<EHImage> {
       enableLoadState: widget.loadingWidgetBuilder != null ||
           widget.failedWidgetBuilder != null ||
           widget.completedWidgetBuilder != null ||
-          widget.enableUpscale ||
           widget.enableNeuralUpscale,
       enableSlideOutPage: widget.enableSlideOutPage,
       borderRadius: widget.borderRadius,
@@ -443,7 +435,6 @@ class _EHImageState extends State<EHImage> {
         sourceUrl: sourceUrl,
         frameCount: EHImageFrameCountRegistry.frameCountFor(cacheKey),
         index: widget.neuralIndex,
-        useShaderFallback: widget.enableUpscale,
         width: fittedSizes.destination.width == 0 ? null : fittedSizes.destination.width,
         height: fittedSizes.destination.height == 0 ? null : fittedSizes.destination.height,
         fit: widget.fit,
@@ -451,18 +442,7 @@ class _EHImageState extends State<EHImage> {
       );
     }
 
-    if (!widget.enableUpscale) {
-      return child;
-    }
-
-    return UpscaledImage(
-      source: image,
-      cacheKey: cacheKey,
-      width: fittedSizes.destination.width == 0 ? null : fittedSizes.destination.width,
-      height: fittedSizes.destination.height == 0 ? null : fittedSizes.destination.height,
-      fit: widget.fit,
-      scale: state.extendedImageInfo?.scale ?? 1.0,
-    );
+    return child;
   }
 
   Widget _buildExtendedRawImage(ExtendedImageState state) {

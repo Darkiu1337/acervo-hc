@@ -60,7 +60,6 @@ abstract class BaseLayoutLogic extends GetxController with GetTickerProviderStat
   Worker? doubleTapGestureSwitcherListener;
   Worker? tapDragGestureSwitcherListener;
   Worker? showScrollBarListener;
-  Worker? upscaleListener;
   Worker? neuralUpscaleListener;
   Worker? neuralPreloadListener;
   Worker? neuralGalleryModeListener;
@@ -82,7 +81,6 @@ abstract class BaseLayoutLogic extends GetxController with GetTickerProviderStat
     doubleTapGestureSwitcherListener = ever(readSetting.enableDoubleTapToScaleUp, (value) => updateSafely([pageId]));
     tapDragGestureSwitcherListener = ever(readSetting.enableTapDragToScaleUp, (value) => updateSafely([pageId]));
     showScrollBarListener = ever(readSetting.showScrollBar, (value) => updateSafely([pageId]));
-    upscaleListener = ever(readSetting.enableUpscale, (value) => updateSafely([pageId]));
     neuralUpscaleListener = ever(readSetting.enableNeuralUpscale, (value) {
       if (value == false) {
         neuralUpscaleService.cancelSession();
@@ -120,7 +118,6 @@ abstract class BaseLayoutLogic extends GetxController with GetTickerProviderStat
     doubleTapGestureSwitcherListener?.dispose();
     tapDragGestureSwitcherListener?.dispose();
     showScrollBarListener?.dispose();
-    upscaleListener?.dispose();
     neuralUpscaleListener?.dispose();
     neuralPreloadListener?.dispose();
     neuralGalleryModeListener?.dispose();

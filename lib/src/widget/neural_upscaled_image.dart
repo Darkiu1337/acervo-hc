@@ -5,11 +5,9 @@ import 'package:flutter/material.dart';
 import '../service/neural_model_manager.dart';
 import '../service/neural_upscale_service.dart';
 import '../setting/read_setting.dart';
-import 'upscaled_image.dart';
 
 /// Shows [source] immediately and swaps it for the realcugan texture once the
-/// neural pass finishes. While the neural result is pending on the visible
-/// page, the caller may keep the existing 2x shader as a fallback.
+/// neural pass finishes. Until then the original decoded page stays on screen.
 ///
 /// The widget follows [NeuralUpscaleService.focusIndex] and
 /// [NeuralUpscaleService.configRevision]: the visible page and its neighbours
@@ -29,7 +27,6 @@ class NeuralUpscaledImage extends StatefulWidget {
   final int index;
 
   final int frameCount;
-  final bool useShaderFallback;
   final double? width;
   final double? height;
   final BoxFit fit;
@@ -43,7 +40,6 @@ class NeuralUpscaledImage extends StatefulWidget {
     this.sourceUrl,
     this.index = 0,
     this.frameCount = 1,
-    this.useShaderFallback = false,
     this.width,
     this.height,
     this.fit = BoxFit.contain,
@@ -60,7 +56,6 @@ class _NeuralUpscaledImageState extends State<NeuralUpscaledImage> {
   int _generation = 0;
   bool _requesting = false;
   bool _inWindow = false;
-  bool _isFocused = false;
 
   @override
   void initState() {
@@ -69,7 +64,6 @@ class _NeuralUpscaledImageState extends State<NeuralUpscaledImage> {
     neuralUpscaleService.windowRevision.addListener(_onWindowRevisionChanged);
     neuralUpscaleService.configRevision.addListener(_onConfigChanged);
     _inWindow = neuralUpscaleService.inWindow(widget.index);
-    _isFocused = neuralUpscaleService.focusIndex.value == widget.index;
     _start();
   }
 
@@ -83,7 +77,6 @@ class _NeuralUpscaledImageState extends State<NeuralUpscaledImage> {
         oldWidget.sourceUrl != widget.sourceUrl) {
       _replaceNeural(null);
       _inWindow = neuralUpscaleService.inWindow(widget.index);
-      _isFocused = neuralUpscaleService.focusIndex.value == widget.index;
       _start();
     }
   }
@@ -115,12 +108,8 @@ class _NeuralUpscaledImageState extends State<NeuralUpscaledImage> {
       return;
     }
     final bool inWindow = neuralUpscaleService.inWindow(widget.index);
-    final bool isFocused = neuralUpscaleService.focusIndex.value == widget.index;
-    if (inWindow != _inWindow || isFocused != _isFocused) {
-      setState(() {
-        _inWindow = inWindow;
-        _isFocused = isFocused;
-      });
+    if (inWindow != _inWindow) {
+      setState(() => _inWindow = inWindow);
     }
     if (inWindow && _neural == null && !_requesting) {
       _start();
@@ -147,7 +136,6 @@ class _NeuralUpscaledImageState extends State<NeuralUpscaledImage> {
     setState(() {
       _replaceNeural(null);
       _inWindow = neuralUpscaleService.inWindow(widget.index);
-      _isFocused = neuralUpscaleService.focusIndex.value == widget.index;
     });
     _start();
   }
@@ -231,20 +219,8 @@ class _NeuralUpscaledImageState extends State<NeuralUpscaledImage> {
       );
     }
 
-    /// Only the currently visible page pays for the 2x shader fallback while
-    /// waiting for Real-CUGAN; off-screen preloaded neighbours wait straight
-    /// for the neural result instead of burning GPU/VRAM on temporary textures.
-    if (widget.useShaderFallback && _isFocused) {
-      return UpscaledImage(
-        source: widget.source,
-        cacheKey: widget.cacheKey,
-        width: widget.width,
-        height: widget.height,
-        fit: widget.fit,
-        scale: widget.scale,
-      );
-    }
-
+    /// Until the neural texture exists the original decoded page is shown
+    /// (same pixels, no extra GPU work on the raster thread).
     return RawImage(
       image: widget.source,
       width: widget.width,

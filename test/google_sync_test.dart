@@ -119,12 +119,12 @@ void main() {
       final String localRead = jsonEncode(<String, dynamic>{
         'thirdPartyViewerPath': '/usr/bin/qimgv',
         'useThirdPartyViewer': true,
-        'enableUpscale': false,
+        'enableNeuralUpscale': false,
       });
       final String remoteRead = jsonEncode(<String, dynamic>{
         'thirdPartyViewerPath': 'C:\\viewer.exe',
         'useThirdPartyViewer': false,
-        'enableUpscale': true,
+        'enableNeuralUpscale': true,
       });
       final Map<String, dynamic> mergedRead = Map<String, dynamic>.from(
         jsonDecode(GoogleSyncMerger.applyRemotePreservingDeviceLocalFields(
@@ -135,7 +135,7 @@ void main() {
       );
       expect(mergedRead['thirdPartyViewerPath'], '/usr/bin/qimgv');
       expect(mergedRead['useThirdPartyViewer'], isTrue);
-      expect(mergedRead['enableUpscale'], isTrue);
+      expect(mergedRead['enableNeuralUpscale'], isTrue);
     });
   });
 

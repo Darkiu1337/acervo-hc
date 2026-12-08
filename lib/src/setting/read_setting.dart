@@ -25,11 +25,6 @@ class ReadSetting with JHLifeCircleBeanWithConfigStorage implements JHLifeCircle
   RxBool enableDoubleTapToScaleUp = false.obs;
   RxBool enableTapDragToScaleUp = false.obs;
 
-  /// Build a 2x bicubic + CAS copy of each page. Standalone it is the final
-  /// sharpening path; with the neural upscaler on it becomes the immediate
-  /// fallback shown until the neural texture is ready.
-  RxBool enableUpscale = false.obs;
-
   /// Run the neural upscaler (Real-CUGAN) on the visible page. Beta, off until
   /// the user downloads the model.
   RxBool enableNeuralUpscale = false.obs;
@@ -182,7 +177,6 @@ class ReadSetting with JHLifeCircleBeanWithConfigStorage implements JHLifeCircle
     enablePageTurnAnime.value = map['enablePageTurnAnime'];
     enableDoubleTapToScaleUp.value = map['enableDoubleTapToScaleUp'] ?? enableDoubleTapToScaleUp.value;
     enableTapDragToScaleUp.value = map['enableTapDragToScaleUp'] ?? enableTapDragToScaleUp.value;
-    enableUpscale.value = map['enableUpscale'] ?? enableUpscale.value;
     enableNeuralUpscale.value = map['enableNeuralUpscale'] ?? enableNeuralUpscale.value;
     final int neuralModelIndex = (map['neuralUpscaleModel'] as num?)?.toInt() ?? 0;
     neuralUpscaleModel.value = NeuralUpscaleModel.values[
@@ -247,7 +241,6 @@ class ReadSetting with JHLifeCircleBeanWithConfigStorage implements JHLifeCircle
       'enablePageTurnAnime': enablePageTurnAnime.value,
       'enableDoubleTapToScaleUp': enableDoubleTapToScaleUp.value,
       'enableTapDragToScaleUp': enableTapDragToScaleUp.value,
-      'enableUpscale': enableUpscale.value,
       'enableNeuralUpscale': enableNeuralUpscale.value,
       'neuralUpscaleModel': neuralUpscaleModel.value.index,
       'neuralUpscaleScale': neuralUpscaleScale.value.index,
@@ -470,12 +463,6 @@ class ReadSetting with JHLifeCircleBeanWithConfigStorage implements JHLifeCircle
   Future<void> saveEnableTapDragToScaleUp(bool value) async {
     log.debug('saveEnableTapDragToScaleUp:$value');
     enableTapDragToScaleUp.value = value;
-    await saveBeanConfig();
-  }
-
-  Future<void> saveEnableUpscale(bool value) async {
-    log.debug('saveEnableUpscale:$value');
-    enableUpscale.value = value;
     await saveBeanConfig();
   }
 
