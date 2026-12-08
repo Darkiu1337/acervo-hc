@@ -34,7 +34,6 @@ class FramePerfLogger {
 
   static FramePerfLogger? _instance;
 
-  Timer? _timer;
   final List<int> _ui = <int>[];
   final List<int> _raster = <int>[];
 
@@ -50,7 +49,9 @@ class FramePerfLogger {
 
     final FramePerfLogger logger = FramePerfLogger._();
     SchedulerBinding.instance.addTimingsCallback(logger._onTimings);
-    logger._timer = Timer.periodic(_flushInterval, (_) => logger._flush());
+    // The logger lives for the whole process, so the periodic timer is not
+    // cancelled anywhere: it only exists in this opt-in mode.
+    Timer.periodic(_flushInterval, (_) => logger._flush());
     _instance = logger;
     log.info('[PERF] frame timing log enabled (ACERVO_PERF_LOG=1)');
     return true;

@@ -17,6 +17,7 @@ import 'package:acervo_hc/src/service/archive_download_service.dart';
 import 'package:acervo_hc/src/service/built_in_blocked_user_service.dart';
 import 'package:acervo_hc/src/service/cloud_service.dart';
 import 'package:acervo_hc/src/service/external_viewer_service.dart';
+import 'package:acervo_hc/src/service/frame_perf_logger.dart';
 import 'package:acervo_hc/src/service/frame_rate_service.dart';
 import 'package:acervo_hc/src/service/gallery_download/gallery_download_service.dart';
 import 'package:acervo_hc/src/service/google_sync_service.dart';
@@ -140,6 +141,10 @@ void main(List<String> args) async {
   /// Safety net for a crash or a forced kill: the neural page cache is meant to
   /// live only inside one run of the app.
   unawaited(neuralUpscaleService.clearDiskCache());
+
+  /// Opt-in frame timing telemetry (`ACERVO_PERF_LOG=1`), used to compare
+  /// builds on the same machine.
+  maybeStartFramePerfLog();
 
   runApp(const MyApp());
 }
