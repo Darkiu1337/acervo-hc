@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -6,6 +10,7 @@ import 'package:acervo_hc/src/extension/widget_extension.dart';
 import 'package:acervo_hc/src/service/google_sync_service.dart';
 import 'package:acervo_hc/src/setting/google_sync_setting.dart';
 import 'package:acervo_hc/src/utils/byte_util.dart';
+import 'package:acervo_hc/src/utils/google_oauth_credentials.dart';
 import 'package:acervo_hc/src/utils/snack_util.dart';
 import 'package:acervo_hc/src/utils/toast_util.dart';
 import 'package:acervo_hc/src/widget/eh_alert_dialog.dart';
@@ -429,12 +434,14 @@ class _SettingCloudPageState extends State<SettingCloudPage> {
 
   Widget _buildOAuthCredentialsTile(BuildContext context) {
     final String subtitle;
-    if (googleSyncSetting.hasCustomCredentials) {
-      subtitle = 'googleSyncCredentialsCustomActive'.tr;
-    } else if (googleSyncSetting.hasBuildInCredentials) {
-      subtitle = 'googleSyncCredentialsBuildInActive'.tr;
-    } else {
+    if (!googleSyncSetting.hasClientId) {
       subtitle = 'googleSyncCredentialsNotConfigured'.tr;
+    } else if (!googleSyncSetting.hasClientSecret) {
+      subtitle = 'googleSyncCredentialsMissingSecret'.tr;
+    } else if (googleSyncSetting.hasCustomCredentials || !googleSyncSetting.hasBuildInCredentials) {
+      subtitle = 'googleSyncCredentialsCustomActive'.tr;
+    } else {
+      subtitle = 'googleSyncCredentialsBuildInActive'.tr;
     }
 
     return ListTile(
@@ -542,85 +549,240 @@ class _SettingCloudPageState extends State<SettingCloudPage> {
   }
 
   Future<void> _showOAuthCredentialsDialog(BuildContext context) async {
-    final TextEditingController clientIdCtrl = TextEditingController(text: googleSyncSetting.customClientId.value);
-    final TextEditingController clientSecretCtrl = TextEditingController(text: googleSyncSetting.customClientSecret.value);
-
-    try {
-      await showDialog<void>(
-        context: context,
-        builder: (BuildContext dialogContext) {
-          return AlertDialog(
-            title: Text('googleSyncOAuthCredentials'.tr),
-            content: SingleChildScrollView(
-              child: SizedBox(
-                width: 420,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'googleSyncOAuthSetupHelp'.tr,
-                      style: Theme.of(dialogContext).textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: clientIdCtrl,
-                      decoration: InputDecoration(
-                        labelText: 'googleSyncClientId'.tr,
-                        hintText: '1234567890-xxxx.apps.googleusercontent.com',
-                        border: const OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: clientSecretCtrl,
-                      obscureText: true,
-                      decoration: InputDecoration(
-                        labelText: 'googleSyncClientSecret'.tr,
-                        hintText: 'GOCSPX-...',
-                        border: const OutlineInputBorder(),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            actions: <Widget>[
-              if (googleSyncSetting.hasCustomCredentials)
-                TextButton(
-                  onPressed: () async {
-                    await googleSyncSetting.saveCustomOAuthCredentials(clientId: '', clientSecret: '');
-                    if (dialogContext.mounted) {
-                      Navigator.of(dialogContext).pop();
-                    }
-                    toast('success'.tr);
-                  },
-                  child: Text('googleSyncUseDefaultCredentials'.tr),
-                ),
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: Text('cancel'.tr),
-              ),
-              FilledButton(
-                onPressed: () async {
-                  await googleSyncSetting.saveCustomOAuthCredentials(
-                    clientId: clientIdCtrl.text,
-                    clientSecret: clientSecretCtrl.text,
-                  );
-                  if (dialogContext.mounted) {
-                    Navigator.of(dialogContext).pop();
-                  }
-                  toast('saveSuccess'.tr);
-                },
-                child: Text('OK'.tr),
-              ),
-            ],
-          );
-        },
-      );
-    } finally {
-      clientIdCtrl.dispose();
-      clientSecretCtrl.dispose();
+    final bool? saved = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => const _OAuthCredentialsDialog(),
+    );
+    if (saved == true) {
+      toast('saveSuccess'.tr);
     }
+  }
+}
+
+/// Lets the user restore the OAuth client credentials of the app on a new
+/// device by pasting the `client_secret_*.json` downloaded from Google Cloud
+/// Console (or by importing the file directly).
+class _OAuthCredentialsDialog extends StatefulWidget {
+  const _OAuthCredentialsDialog();
+
+  @override
+  State<_OAuthCredentialsDialog> createState() => _OAuthCredentialsDialogState();
+}
+
+class _OAuthCredentialsDialogState extends State<_OAuthCredentialsDialog> {
+  final TextEditingController _pasteCtrl = TextEditingController();
+  late final TextEditingController _clientIdCtrl =
+      TextEditingController(text: googleSyncSetting.customClientId.value);
+  late final TextEditingController _secretCtrl =
+      TextEditingController(text: googleSyncSetting.customClientSecret.value);
+
+  bool _obscureSecret = true;
+  bool _importing = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _pasteCtrl.dispose();
+    _clientIdCtrl.dispose();
+    _secretCtrl.dispose();
+    super.dispose();
+  }
+
+  void _applyPastedText(String raw) {
+    final GoogleOAuthCredentials credentials = GoogleOAuthCredentials.parse(raw);
+    if (credentials.isEmpty) {
+      setState(() => _error = 'googleSyncCredentialsPasteInvalid'.tr);
+      return;
+    }
+    setState(() {
+      if (credentials.hasClientId) {
+        _clientIdCtrl.text = credentials.clientId;
+      }
+      if (credentials.hasClientSecret) {
+        _secretCtrl.text = credentials.clientSecret;
+      }
+      _error = credentials.isComplete ? null : 'googleSyncClientSecretRequired'.tr;
+    });
+  }
+
+  Future<void> _importJsonFile() async {
+    setState(() {
+      _importing = true;
+      _error = null;
+    });
+    try {
+      final FilePickerResult? result = await FilePicker.platform.pickFiles(
+        type: FileType.any,
+        withData: true,
+      );
+      if (!mounted) {
+        return;
+      }
+      final PlatformFile? file = (result == null || result.files.isEmpty) ? null : result.files.first;
+      if (file == null) {
+        return;
+      }
+      List<int>? bytes = file.bytes;
+      final String? path = file.path;
+      if (bytes == null && path != null) {
+        bytes = await File(path).readAsBytes();
+      }
+      if (bytes == null) {
+        setState(() => _error = 'googleSyncCredentialsPasteInvalid'.tr);
+        return;
+      }
+      final String content = utf8.decode(bytes, allowMalformed: true);
+      _pasteCtrl.text = content;
+      _applyPastedText(content);
+    } catch (_) {
+      setState(() => _error = 'googleSyncCredentialsPasteInvalid'.tr);
+    } finally {
+      if (mounted) {
+        setState(() => _importing = false);
+      }
+    }
+  }
+
+  Future<void> _save() async {
+    // The secret may have been pasted as the whole JSON file, so parse the
+    // field content before falling back to the raw text.
+    GoogleOAuthCredentials parsed = GoogleOAuthCredentials.parse(_secretCtrl.text);
+    if (!parsed.hasClientId || !parsed.hasClientSecret) {
+      final GoogleOAuthCredentials combined =
+          GoogleOAuthCredentials.parse('${_clientIdCtrl.text}\n${_secretCtrl.text}');
+      if (combined.hasClientId) {
+        parsed = GoogleOAuthCredentials(
+          clientId: parsed.hasClientId ? parsed.clientId : combined.clientId,
+          clientSecret: parsed.hasClientSecret ? parsed.clientSecret : combined.clientSecret,
+        );
+      }
+    }
+
+    final String clientId = _clientIdCtrl.text.trim().isNotEmpty ? _clientIdCtrl.text.trim() : parsed.clientId;
+    final String clientSecret = parsed.hasClientSecret ? parsed.clientSecret : _secretCtrl.text.trim();
+
+    if (clientId.isNotEmpty && clientSecret.isEmpty) {
+      setState(() => _error = 'googleSyncClientSecretRequired'.tr);
+      return;
+    }
+
+    await googleSyncSetting.saveCustomOAuthCredentials(
+      clientId: clientId,
+      clientSecret: clientSecret,
+    );
+    if (mounted) {
+      Navigator.of(context).pop(true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return AlertDialog(
+      title: Text('googleSyncOAuthCredentials'.tr),
+      content: SingleChildScrollView(
+        child: SizedBox(
+          width: 460,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text('googleSyncOAuthSetupHelp'.tr, style: theme.textTheme.bodySmall),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _pasteCtrl,
+                minLines: 2,
+                maxLines: 4,
+                style: theme.textTheme.bodySmall?.copyWith(fontFamily: 'monospace'),
+                decoration: InputDecoration(
+                  labelText: 'googleSyncCredentialsPaste'.tr,
+                  hintText: '{"installed":{"client_id":"...","client_secret":"..."}}',
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: <Widget>[
+                  OutlinedButton.icon(
+                    onPressed: _importing ? null : _importJsonFile,
+                    icon: _importing
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.file_open_outlined, size: 18),
+                    label: Text('googleSyncImportJsonFile'.tr),
+                  ),
+                  TextButton(
+                    onPressed: () => _applyPastedText(_pasteCtrl.text),
+                    child: Text('googleSyncApplyPasted'.tr),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _clientIdCtrl,
+                decoration: InputDecoration(
+                  labelText: 'googleSyncClientId'.tr,
+                  hintText: '1234567890-xxxx.apps.googleusercontent.com',
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _secretCtrl,
+                obscureText: _obscureSecret,
+                decoration: InputDecoration(
+                  labelText: 'googleSyncClientSecret'.tr,
+                  hintText: 'GOCSPX-...',
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                  suffixIcon: IconButton(
+                    icon: Icon(_obscureSecret ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                    onPressed: () => setState(() => _obscureSecret = !_obscureSecret),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'googleSyncSecretOnlyOnceHint'.tr,
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+              if (_error != null) ...<Widget>[
+                const SizedBox(height: 10),
+                Text(
+                  _error!,
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: <Widget>[
+        if (googleSyncSetting.hasCustomCredentials)
+          TextButton(
+            onPressed: () async {
+              await googleSyncSetting.saveCustomOAuthCredentials(clientId: '', clientSecret: '');
+              if (mounted) {
+                Navigator.of(context).pop(true);
+              }
+            },
+            child: Text('googleSyncUseDefaultCredentials'.tr),
+          ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text('cancel'.tr),
+        ),
+        FilledButton(
+          onPressed: _save,
+          child: Text('OK'.tr),
+        ),
+      ],
+    );
   }
 }

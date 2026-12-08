@@ -186,8 +186,14 @@ class GoogleSyncService with JHLifeCircleBeanErrorCatch implements JHLifeCircleB
 
   /// Signs in with Google OAuth 2.0 + PKCE and runs an initial smart sync.
   Future<GoogleSyncOperationResult> signIn() async {
-    if (!googleSyncSetting.hasOAuthCredentials) {
+    if (!googleSyncSetting.hasClientId) {
       final String msg = 'googleSyncMissingCredentials'.tr;
+      googleSyncSetting.lastSyncError.value = msg;
+      googleSyncSetting.status.value = GoogleSyncStatus.error;
+      return GoogleSyncOperationResult(success: false, errorMessage: msg);
+    }
+    if (!googleSyncSetting.hasClientSecret) {
+      final String msg = 'googleSyncClientSecretRequired'.tr;
       googleSyncSetting.lastSyncError.value = msg;
       googleSyncSetting.status.value = GoogleSyncStatus.error;
       return GoogleSyncOperationResult(success: false, errorMessage: msg);
@@ -219,9 +225,10 @@ class GoogleSyncService with JHLifeCircleBeanErrorCatch implements JHLifeCircleB
         googleSyncSetting.status.value = GoogleSyncStatus.idle;
         return GoogleSyncOperationResult(success: false, errorMessage: 'googleSyncAuthCancelled'.tr);
       }
-      googleSyncSetting.lastSyncError.value = e.message;
+      final String message = _describeAuthError(e);
+      googleSyncSetting.lastSyncError.value = message;
       googleSyncSetting.status.value = GoogleSyncStatus.error;
-      return GoogleSyncOperationResult(success: false, errorMessage: e.message);
+      return GoogleSyncOperationResult(success: false, errorMessage: message);
     } catch (e, s) {
       log.error('Google sign-in unexpected error', e, s);
       googleSyncSetting.lastSyncError.value = e.toString();
@@ -1136,13 +1143,27 @@ class GoogleSyncService with JHLifeCircleBeanErrorCatch implements JHLifeCircleB
     googleSyncSetting.status.value = GoogleSyncStatus.success;
   }
 
+  /// Turns OAuth failures into messages that tell the user exactly what to fix.
+  String _describeAuthError(GoogleAuthException e) {
+    if (e.isMissingClientSecret) {
+      return 'googleSyncClientSecretRequired'.tr;
+    }
+    if (e.isInvalidClient) {
+      return 'googleSyncInvalidClient'.tr;
+    }
+    if (e.isRedirectUriMismatch) {
+      return 'googleSyncRedirectUriMismatch'.tr;
+    }
+    return e.message;
+  }
+
   GoogleSyncOperationResult _handleSyncError(Object e, StackTrace s) {
     log.error('GoogleSync failed', e, s);
     final String message;
     if (e is GoogleAuthException && e.isTokenRevoked) {
       message = 'googleSyncSessionExpired'.tr;
     } else if (e is GoogleAuthException) {
-      message = e.message;
+      message = _describeAuthError(e);
     } else if (e is GoogleDriveException) {
       message = e.message;
     } else {

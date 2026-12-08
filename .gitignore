@@ -37,6 +37,9 @@ pubspec.lock
 # Symbolication related
 app.*.symbols
 
+# Google OAuth credentials for build-time injection
+secrets/google_oauth.env
+
 # Obfuscation related
 app.*.map.json
 

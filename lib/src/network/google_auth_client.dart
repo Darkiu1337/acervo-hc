@@ -20,6 +20,14 @@ class GoogleAuthException implements Exception {
 
   bool get isCancelled => code == 'cancelled';
 
+  /// Google's token endpoint enforces a `client_secret` for "Desktop app"
+  /// clients, even for PKCE (public client) requests.
+  bool get isMissingClientSecret => code == 'missing_client_secret';
+
+  bool get isInvalidClient => code == 'invalid_client';
+
+  bool get isRedirectUriMismatch => code == 'redirect_uri_mismatch';
+
   @override
   String toString() => 'GoogleAuthException($code): $message';
 }
@@ -138,6 +146,12 @@ class GoogleAuthClient {
       if (callbackParams.containsKey('error')) {
         final String err = callbackParams['error'] ?? 'access_denied';
         final String desc = callbackParams['error_description'] ?? err;
+        if (err == 'access_denied') {
+          throw const GoogleAuthException('cancelled', 'Access denied by user');
+        }
+        if (err == 'redirect_uri_mismatch') {
+          throw GoogleAuthException('redirect_uri_mismatch', desc);
+        }
         throw GoogleAuthException('oauth_error', desc);
       }
 
@@ -227,6 +241,10 @@ class GoogleAuthClient {
       final String errDesc = (errMap?['error_description'] as String?) ?? e.message ?? 'Token refresh failed';
       if (errCode == 'invalid_grant') {
         throw GoogleAuthException('token_revoked', errDesc);
+      }
+      final String classified = _classifyTokenError(errMap, errDesc);
+      if (classified == 'invalid_client' || classified == 'missing_client_secret') {
+        throw GoogleAuthException(classified, errDesc);
       }
       throw GoogleAuthException('network_error', errDesc);
     }
@@ -332,7 +350,7 @@ class GoogleAuthClient {
           (errMap?['error'] as String?) ??
           e.message ??
           'Token exchange failed';
-      throw GoogleAuthException('oauth_error', errDesc);
+      throw GoogleAuthException(_classifyTokenError(errMap, errDesc), errDesc);
     }
   }
 
@@ -359,6 +377,25 @@ class GoogleAuthClient {
   static String _computeCodeChallenge(String codeVerifier) {
     final Digest digest = sha256.convert(utf8.encode(codeVerifier));
     return base64UrlEncode(digest.bytes).replaceAll('=', '');
+  }
+
+  /// Maps Google's token-endpoint error payloads to stable codes the UI can
+  /// translate into actionable messages.
+  static String _classifyTokenError(Map<String, dynamic>? errMap, String description) {
+    final String error = ((errMap?['error'] as String?) ?? '').toLowerCase();
+    final String desc = description.toLowerCase();
+    if (desc.contains('client_secret is missing') ||
+        desc.contains('client secret is missing') ||
+        desc.contains('client_secret missing')) {
+      return 'missing_client_secret';
+    }
+    if (desc.contains('redirect_uri_mismatch')) {
+      return 'redirect_uri_mismatch';
+    }
+    if (error == 'invalid_client' || error == 'unauthorized_client' || desc.contains('unauthorized_client')) {
+      return 'invalid_client';
+    }
+    return 'oauth_error';
   }
 
   static Map<String, dynamic> _decodeJsonMap(dynamic raw) {

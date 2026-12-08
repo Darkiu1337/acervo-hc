@@ -1,11 +1,14 @@
 /// Build-time configuration and endpoints for Google Drive (`appDataFolder`) sync.
 ///
-/// Official releases can embed credentials via:
+/// Official releases can embed the credentials of a single "Desktop app" OAuth
+/// client so every device can sign in without manual setup:
 /// ```bash
 /// flutter build ... \
 ///   --dart-define=GOOGLE_OAUTH_CLIENT_ID=... \
 ///   --dart-define=GOOGLE_OAUTH_CLIENT_SECRET=...
 /// ```
+/// The secret is mandatory: Google's token endpoint rejects the authorization
+/// code exchange without it for Desktop clients, even when PKCE is used.
 /// Users can also provide or override their own OAuth Desktop Client credentials
 /// directly in Settings -> Cloud -> Google OAuth Credentials.
 class GoogleSyncConfig {

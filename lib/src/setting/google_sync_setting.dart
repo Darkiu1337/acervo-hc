@@ -84,16 +84,29 @@ class GoogleSyncSetting with JHLifeCircleBeanWithConfigStorage implements JHLife
   }
 
   String get effectiveClientSecret {
-    final String customId = customClientId.value.trim();
-    if (customId.isNotEmpty) {
-      return customClientSecret.value.trim();
+    final String customSecret = customClientSecret.value.trim();
+    if (customSecret.isNotEmpty) {
+      return customSecret;
+    }
+    // Never pair the built-in secret with a user-provided client ID: Google
+    // rejects a mismatched id/secret pair as `invalid_client`.
+    if (customClientId.value.trim().isNotEmpty) {
+      return '';
     }
     return GoogleSyncConfig.defaultClientSecret.trim();
   }
 
-  bool get hasOAuthCredentials => effectiveClientId.isNotEmpty;
+  /// Google requires the `client_secret` for "Desktop app" OAuth clients even
+  /// when PKCE is used, so a client ID alone cannot complete the token exchange.
+  bool get hasClientId => effectiveClientId.isNotEmpty;
 
-  bool get hasBuildInCredentials => GoogleSyncConfig.defaultClientId.trim().isNotEmpty;
+  bool get hasClientSecret => effectiveClientSecret.isNotEmpty;
+
+  bool get hasOAuthCredentials => hasClientId && hasClientSecret;
+
+  bool get hasBuildInCredentials =>
+      GoogleSyncConfig.defaultClientId.trim().isNotEmpty &&
+      GoogleSyncConfig.defaultClientSecret.trim().isNotEmpty;
 
   bool get hasCustomCredentials => customClientId.value.trim().isNotEmpty;
 
