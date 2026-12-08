@@ -118,6 +118,14 @@ void main(List<String> args) async {
 
   WidgetsFlutterBinding.ensureInitialized();
 
+  /// Reader pages decode at full resolution (30-40 MB each) and several are
+  /// kept mounted, so the default 100 MiB cache evicts pages that are still
+  /// about to be revisited. This is host memory only; the neural textures have
+  /// their own budget.
+  PaintingBinding.instance.imageCache
+    ..maximumSize = 300
+    ..maximumSizeBytes = 192 * 1024 * 1024;
+
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     systemNavigationBarColor: Colors.transparent,
     systemNavigationBarDividerColor: Colors.transparent,
