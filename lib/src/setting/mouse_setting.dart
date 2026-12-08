@@ -9,7 +9,10 @@ import '../service/log.dart';
 MouseSetting mouseSetting = MouseSetting();
 
 class MouseSetting with JHLifeCircleBeanWithConfigStorage implements JHLifeCircleBean {
-  RxDouble wheelScrollSpeed = 5.0.obs;
+  /// Multiplier applied to the platform's scroll delta. Flutter's Linux/Windows
+  /// embedders already normalize one wheel notch to 53 logical pixels, so 1.0
+  /// is one notch = one standard step; larger values make each notch jump.
+  RxDouble wheelScrollSpeed = 1.0.obs;
 
   @override
   ConfigEnum get configEnum => ConfigEnum.mouseSetting;

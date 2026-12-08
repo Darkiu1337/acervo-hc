@@ -176,7 +176,12 @@ abstract class BaseLayout extends StatelessWidget {
         galleryImage: readPageState.images[index]!,
         containerWidth: logic.readPageState.imageContainerSizes[index]?.width ?? logic.getPlaceHolderSize(index).width,
         containerHeight: logic.readPageState.imageContainerSizes[index]?.height ?? logic.getPlaceHolderSize(index).height,
-        clearMemoryCacheWhenDispose: true,
+        // On desktop, keep the decoded page in the image cache when the widget
+        // is disposed: revisiting a page (or a page that re-entered the
+        // preload window) then paints from memory instead of decoding the file
+        // again. The cache budget is sized for this in main(). Mobile keeps
+        // the eager eviction so big galleries cannot exhaust memory.
+        clearMemoryCacheWhenDispose: !GetPlatform.isDesktop,
         loadingProgressWidgetBuilder: (double progress) => _placeholderOf(index, _loadingProgressWidgetBuilder(index, progress)),
         failedWidgetBuilder: (ExtendedImageState state) => _placeholderOf(index, _failedWidgetBuilder(index, state)),
         completedWidgetBuilder: (state) => completedWidgetBuilderCallBack(index, state),
@@ -313,7 +318,12 @@ abstract class BaseLayout extends StatelessWidget {
         galleryImage: readPageState.images[index]!,
         containerWidth: logic.readPageState.imageContainerSizes[index]?.width ?? logic.getPlaceHolderSize(index).width,
         containerHeight: logic.readPageState.imageContainerSizes[index]?.height ?? logic.getPlaceHolderSize(index).height,
-        clearMemoryCacheWhenDispose: true,
+        // On desktop, keep the decoded page in the image cache when the widget
+        // is disposed: revisiting a page (or a page that re-entered the
+        // preload window) then paints from memory instead of decoding the file
+        // again. The cache budget is sized for this in main(). Mobile keeps
+        // the eager eviction so big galleries cannot exhaust memory.
+        clearMemoryCacheWhenDispose: !GetPlatform.isDesktop,
         enableUpscale: readSetting.enableUpscale.isTrue,
         enableNeuralUpscale: _neuralEnabled,
         neuralIndex: index,

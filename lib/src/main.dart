@@ -17,6 +17,7 @@ import 'package:acervo_hc/src/service/archive_download_service.dart';
 import 'package:acervo_hc/src/service/built_in_blocked_user_service.dart';
 import 'package:acervo_hc/src/service/cloud_service.dart';
 import 'package:acervo_hc/src/service/external_viewer_service.dart';
+import 'package:acervo_hc/src/service/frame_perf_logger.dart';
 import 'package:acervo_hc/src/service/frame_rate_service.dart';
 import 'package:acervo_hc/src/service/gallery_download/gallery_download_service.dart';
 import 'package:acervo_hc/src/service/google_sync_service.dart';
@@ -118,6 +119,18 @@ void main(List<String> args) async {
 
   WidgetsFlutterBinding.ensureInitialized();
 
+  /// Reader pages decode at full resolution (15-40 MB of host memory each) and
+  /// the horizontal layouts keep several of them mounted. On desktop there is
+  /// no reason to stick to the small mobile default: a bigger cache keeps the
+  /// pages that are scrolled out and back in decoded instead of re-reading and
+  /// re-decoding them. Mobile keeps Flutter's defaults.
+  if (GetPlatform.isDesktop) {
+    // Only the byte budget is raised: the default entry count (1000) already
+    // covers thumbnails, and lowering it would evict the small grid images
+    // while the big pages are what actually need the extra room.
+    PaintingBinding.instance.imageCache.maximumSizeBytes = 192 * 1024 * 1024;
+  }
+
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     systemNavigationBarColor: Colors.transparent,
     systemNavigationBarDividerColor: Colors.transparent,
@@ -132,6 +145,10 @@ void main(List<String> args) async {
   /// Safety net for a crash or a forced kill: the neural page cache is meant to
   /// live only inside one run of the app.
   unawaited(neuralUpscaleService.clearDiskCache());
+
+  /// Opt-in frame timing telemetry (`ACERVO_PERF_LOG=1`), used to compare
+  /// builds on the same machine without DevTools.
+  maybeStartFramePerfLog();
 
   runApp(const MyApp());
 }
